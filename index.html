@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Dashboard - 每日看板</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        /* Custom Glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.8);
+        }
+
+        /* Checkbox Animation */
+        .task-checkbox:checked + div {
+            background-color: #10b981;
+            border-color: #10b981;
+        }
+        .task-checkbox:checked + div svg {
+            display: block;
+        }
+        
+        /* Fade In Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        /* Weather Icon Animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .weather-icon-animated {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-cover bg-center bg-fixed min-h-screen text-slate-800" 
+      style="background-image: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80');">
+    
+    <!-- Overlay to darken background slightly for better readability -->
+    <div class="fixed inset-0 bg-black/10 pointer-events-none"></div>
+
+    <!-- Main Content -->
+    <div class="relative z-10 container mx-auto px-4 py-8 max-w-7xl">
+        
+        <!-- Header -->
+        <header class="text-center mb-8 animate-fade-in relative">
+            <h1 class="text-4xl md:text-5xl font-bold text-white drop-shadow-lg mb-2">
+                Daily Dashboard
+            </h1>
+            <p class="text-white/90 text-lg drop-shadow-md" id="current-date-display"></p>
+            
+            <!-- Auto Refresh Indicator -->
+            <div class="absolute top-0 right-0 hidden md:flex items-center gap-2 text-white/80 text-sm bg-black/20 px-3 py-1.5 rounded-full backdrop-blur-sm">
+                <i class="fas fa-sync-alt text-xs" id="auto-refresh-icon"></i>
+                <span>新闻每6小时自动更新</span>
+            </div>
+        </header>
+
+        <!-- Grid Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Quote Section (Full Width) -->
+            <section class="lg:col-span-3 animate-fade-in" style="animation-delay: 0.1s;">
+                <div class="glass-card rounded-2xl p-8 text-center relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400"></div>
+                    
+                    <i class="fas fa-quote-left text-4xl text-blue-400/50 mb-4 block"></i>
+                    
+                    <blockquote class="mb-4">
+                        <p id="quote-text" class="text-2xl md:text-3xl font-semibold text-slate-800 italic leading-relaxed">
+                            Loading...
+                        </p>
+                    </blockquote>
+                    
+                    <cite id="quote-author" class="text-lg text-slate-600 font-medium not-italic block mb-2">
+                        ...
+                    </cite>
+                    
+                    <div class="mt-4 text-sm text-slate-500 flex items-center justify-center gap-2">
+                        <i class="fas fa-calendar-day"></i>
+                        <span>今日名言</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Planner Section (2/3 width on desktop) -->
+            <section class="lg:col-span-2 animate-fade-in" style="animation-delay: 0.2s;">
+                <div class="glass-card rounded-2xl p-6 h-full flex flex-col">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-check-circle text-blue-500"></i>
+                            每日计划
+                        </h2>
+                        
+                        <div class="flex items-center gap-3 bg-white/50 rounded-lg p-1 border border-white/60">
+                            <input type="date" id="date-picker" 
+                                   class="bg-transparent border-none outline-none text-slate-700 font-medium px-3 py-1.5 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Add Task Input -->
+                    <div class="flex gap-2 mb-6">
+                        <input type="text" id="task-input" placeholder="添加新任务..." 
+                               class="flex-1 px-4 py-2 rounded-lg border border-slate-200 bg-white/80 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all"
+                               onkeypress="handleEnter(event)">
+                        <button onclick="addTask()" 
+                                class="px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold transition-colors shadow-md hover:shadow-lg flex items-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            <span class="hidden sm:inline">添加</span>
+                        </button>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mb-6 bg-white/60 rounded-full p-1 border border-white/60">
+                        <div class="flex justify-between text-sm text-slate-600 mb-1 px-2">
+                            <span id="progress-text">0/0 完成</span>
+                            <span id="progress-percentage">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                            <div id="progress-bar" class="bg-gradient-to-r from-blue-400 to-blue-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Task List -->
+                    <div class="flex-1 overflow-y-auto max-h-[400px] pr-2" id="task-list">
+                        <p class="text-slate-500 text-center py-8 italic">暂无任务，添加一个开始新的一天！</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: News + Weather (1/3 width on desktop) -->
+            <div class="lg:col-span-1 space-y-6">
+                
+                <!-- Weather Section -->
+                <section class="animate-fade-in" style="animation-delay: 0.25s;">
+                    <div class="glass-card rounded-2xl p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fas fa-cloud-sun text-amber-500"></i>
+                                当地天气
+                            </h2>
+                            <div class="flex gap-1">
+                                <button onclick="useBrowserLocation()" id="locate-btn" 
+                                        class="p-2 hover:bg-white/60 rounded-full transition-colors text-slate-600 hover:text-green-600"
+                                        title="使用浏览器定位">
+                                    <i class="fas fa-location-arrow"></i>
+                                </button>
+                                <button onclick="fetchWeather()" id="refresh-weather-btn" 
+                                        class="p-2 hover:bg-white/60 rounded-full transition-colors text-slate-600 hover:text-blue-600"
+                                        title="刷新天气">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="weather-container">
+                            <div class="flex justify-center items-center py-8">
+                                <i class="fas fa-circle-notch fa-spin text-3xl text-blue-500"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Manual Location Input (Hidden by default) -->
+                        <div id="manual-location" class="hidden mt-4 pt-4 border-t border-slate-200/60">
+                            <p class="text-xs text-slate-500 mb-2">自动定位失败，可手动输入城市：</p>
+                            <div class="flex gap-2">
+                                <input type="text" id="city-input" placeholder="输入城市名（如：北京）" 
+                                       class="flex-1 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white/80 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                <button onclick="searchCityWeather()" 
+                                        class="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg transition-colors">
+                                    查询
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- News Section -->
+                <section class="animate-fade-in" style="animation-delay: 0.3s;">
+                    <div class="glass-card rounded-2xl p-6 h-full flex flex-col">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fas fa-newspaper text-red-500"></i>
+                                BBC 世界新闻
+                            </h2>
+                            <button onclick="fetchNews()" id="refresh-news-btn" 
+                                    class="p-2 hover:bg-white/60 rounded-full transition-colors text-slate-600 hover:text-blue-600"
+                                    title="刷新新闻">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+
+                        <div id="news-container" class="flex-1 overflow-y-auto max-h-[400px] pr-2 space-y-4">
+                            <div class="flex justify-center items-center py-12">
+                                <i class="fas fa-circle-notch fa-spin text-3xl text-blue-500"></i>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-4 border-t border-slate-200/60 text-xs text-slate-500 text-center">
+                            数据来源: BBC World News
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ==================== Utility Functions ====================
+        
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function handleEnter(event) {
+            if (event.key === 'Enter') {
+                addTask();
+            }
+        }
+
+        // ==================== Quote Section ====================
+        
+        const quotes = [
+            { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+            { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+            { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+            { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
+            { text: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt" },
+            { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill" },
+            { text: "What you get by achieving your goals is not as important as what you become by achieving your goals.", author: "Zig Ziglar" },
+            { text: "Believe in yourself. You are braver than you think, more talented than you know, and capable of more than you imagine.", author: "Roy T. Bennett" },
+            { text: "I learned that courage was not the absence of fear, but the triumph over it.", author: "Nelson Mandela" },
+            { text: "The only limit to our realization of tomorrow will be our doubts of today.", author: "Franklin D. Roosevelt" },
+            { text: "Do not wait to strike till the iron is hot, but make it hot by striking.", author: "William Butler Yeats" },
+            { text: "Whether you think you can or you think you can't, you're right.", author: "Henry Ford" },
+            { text: "The best way to predict the future is to create it.", author: "Peter Drucker" },
+            { text: "Your time is limited, don't waste it living someone else's life.", author: "Steve Jobs" },
+            { text: "Everything you've ever wanted is on the other side of fear.", author: "George Addair" },
+            { text: "Opportunities don't happen. You create them.", author: "Chris Grosser" },
+            { text: "It does not matter how slowly you go as long as you do not stop.", author: "Confucius" },
+            { text: "If you can dream it, you can do it.", author: "Walt Disney" },
+            { text: "Action is the foundational key to all success.", author: "Pablo Picasso" },
+            { text: "Don't be pushed around by the fears in your mind. Be led by the dreams in your heart.", author: "Roy T. Bennett" },
+            { text: "The pessimist sees difficulty in every opportunity. The optimist sees opportunity in every difficulty.", author: "Winston Churchill" },
+            { text: "You are never too old to set another goal or to dream a new dream.", author: "C.S. Lewis" },
+            { text: "The man who moves a mountain begins by carrying away small stones.", author: "Confucius" },
+            { text: "Start where you are. Use what you have. Do what you can.", author: "Arthur Ashe" },
+            { text: "We may encounter many defeats but we must not be defeated.", author: "Maya Angelou" },
+            { text: "A person who never made a mistake never tried anything new.", author: "Albert Einstein" },
+            { text: "The difference between ordinary and extraordinary is that little extra.", author: "Jimmy Johnson" },
+            { text: "Don't let yesterday take up too much of today.", author: "Will Rogers" },
+            { text: "You miss 100% of the shots you don't take.", author: "Wayne Gretzky" },
+            { text: "All our dreams can come true, if we have the courage to pursue them.", author: "Walt Disney" },
+            { text: "The only person you are destined to become is the person you decide to be.", author: "Ralph Waldo Emerson" },
+            { text: "Go confidently in the direction of your dreams. Live the life you have imagined.", author: "Henry David Thoreau" },
+            { text: "When you reach the end of your rope, tie a knot in it and hang on.", author: "Franklin D. Roosevelt" }
+        ];
+
+        function initQuotes() {
+            const storageKey = 'shuffledQuotes';
+            let shuffledQuotes;
+            
+            // Try to get from localStorage
+            const stored = localStorage.getItem(storageKey);
+            
+            if (stored) {
+                try {
+                    shuffledQuotes = JSON.parse(stored);
+                    // Verify it's the same length (in case we updated the quotes array)
+                    if (shuffledQuotes.length !== quotes.length) {
+                        throw new Error('Quotes array length mismatch');
+                    }
+                } catch (e) {
+                    // If parsing fails or length mismatch, reshuffle
+                    shuffledQuotes = shuffleArray([...quotes]);
+                    localStorage.setItem(storageKey, JSON.stringify(shuffledQuotes));
+                }
+            } else {
+                // Fisher-Yates shuffle
+                shuffledQuotes = shuffleArray([...quotes]);
+                localStorage.setItem(storageKey, JSON.stringify(shuffledQuotes));
+            }
+            
+            // Calculate day index based on fixed start date
+            const startDate = new Date('2025-01-01');
+            const today = new Date();
+            const diffTime = today - startDate;
+            const dayIndex = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            
+            // Get today's quote
+            const todayQuote = shuffledQuotes[Math.abs(dayIndex) % shuffledQuotes.length];
+            
+            // Display
+            document.getElementById('quote-text').textContent = `"${todayQuote.text}"`;
+            document.getElementById('quote-author').textContent = `— ${todayQuote.author}`;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // ==================== Planner Section ====================
+        
+        let currentDate = formatDate(new Date());
+        let plans = {};
+
+        function initPlanner() {
+            // Load plans from localStorage
+            const stored = localStorage.getItem('plans');
+            if (stored) {
+                try {
+                    plans = JSON.parse(stored);
+                } catch (e) {
+                    plans = {};
+                }
+            }
+            
+            // Set date picker to today
+            const datePicker = document.getElementById('date-picker');
+            datePicker.value = currentDate;
+            
+            // Display current date
+            updateDateDisplay();
+            
+            // Load tasks for today
+            renderTasks();
+            
+            // Add event listener for date change
+            datePicker.addEventListener('change', (e) => {
+                currentDate = e.target.value;
+                renderTasks();
+                updateDateDisplay();
+            });
+        }
+
+        function updateDateDisplay() {
+            const date = new Date(currentDate);
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('current-date-display').textContent = date.toLocaleDateString('zh-CN', options);
+        }
+
+        function renderTasks() {
+            const taskList = document.getElementById('task-list');
+            const tasks = plans[currentDate] || [];
+            
+            // Update progress
+            updateProgress(tasks);
+            
+            // Clear list
+            taskList.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                taskList.innerHTML = '<p class="text-slate-500 text-center py-8 italic">暂无任务，添加一个开始新的一天！</p>';
+                return;
+            }
+            
+            // Render tasks
+            tasks.forEach((task, index) => {
+                const taskEl = document.createElement('div');
+                taskEl.className = `flex items-center gap-3 p-3 mb-2 rounded-lg transition-all group hover:bg-white/60 ${task.completed ? 'opacity-60' : ''}`;
+                
+                taskEl.innerHTML = `
+                    <label class="relative flex items-center cursor-pointer">
+                        <input type="checkbox" class="task-checkbox sr-only" 
+                               ${task.completed ? 'checked' : ''} 
+                               onchange="toggleTask(${index})">
+                        <div class="w-6 h-6 border-2 border-slate-300 rounded-md flex items-center justify-center transition-all hover:border-blue-400 bg-white/50">
+                            <svg class="w-4 h-4 text-white hidden pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </div>
+                    </label>
+                    
+                    <span class="flex-1 text-slate-800 ${task.completed ? 'line-through text-slate-500' : ''}">${escapeHtml(task.text)}</span>
+                    
+                    <button onclick="deleteTask(${index})" 
+                            class="opacity-0 group-hover:opacity-100 p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all"
+                            title="删除任务">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                `;
+                
+                taskList.appendChild(taskEl);
+            });
+        }
+
+        function addTask() {
+            const input = document.getElementById('task-input');
+            const text = input.value.trim();
+            
+            if (!text) return;
+            
+            if (!plans[currentDate]) {
+                plans[currentDate] = [];
+            }
+            
+            plans[currentDate].push({
+                text: text,
+                completed: false
+            });
+            
+            savePlans();
+            input.value = '';
+            renderTasks();
+        }
+
+        function toggleTask(index) {
+            if (plans[currentDate] && plans[currentDate][index]) {
+                plans[currentDate][index].completed = !plans[currentDate][index].completed;
+                savePlans();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(index) {
+            if (plans[currentDate]) {
+                plans[currentDate].splice(index, 1);
+                if (plans[currentDate].length === 0) {
+                    delete plans[currentDate];
+                }
+                savePlans();
+                renderTasks();
+            }
+        }
+
+        function savePlans() {
+            try {
+                localStorage.setItem('plans', JSON.stringify(plans));
+            } catch (e) {
+                console.error('Failed to save plans:', e);
+                alert('保存失败，可能是存储空间已满');
+            }
+        }
+
+        function updateProgress(tasks) {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+            
+            document.getElementById('progress-text').textContent = `${completed}/${total} 完成`;
+            document.getElementById('progress-percentage').textContent = `${percentage}%`;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            
+            // Change color based on progress
+            const bar = document.getElementById('progress-bar');
+            if (percentage === 100) {
+                bar.className = 'bg-gradient-to-r from-emerald-400 to-emerald-600 h-full rounded-full transition-all duration-500';
+            } else if (percentage >= 50) {
+                bar.className = 'bg-gradient-to-r from-blue-400 to-blue-600 h-full rounded-full transition-all duration-500';
+            } else {
+                bar.className = 'bg-gradient-to-r from-amber-400 to-orange-500 h-full rounded-full transition-all duration-500';
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==================== News Section ====================
+        
+        const RSS_API_URL = 'https://api.rss2json.com/v1/api.json?rss_url=http://feeds.bbci.co.uk/news/world/rss.xml';
+
+        async function fetchNews() {
+            const container = document.getElementById('news-container');
+            const btn = document.getElementById('refresh-news-btn');
+            
+            // Show loading state
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+            container.innerHTML = `
+                <div class="flex justify-center items-center py-12">
+                    <i class="fas fa-circle-notch fa-spin text-3xl text-blue-500"></i>
+                </div>
+            `;
+            
+            try {
+                // Use cors-anything or similar if needed, but rss2json should handle it
+                const response = await fetch(RSS_API_URL);
+                
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                
+                const data = await response.json();
+                
+                if (data.status !== 'ok' || !data.items) {
+                    throw new Error('Invalid data format');
+                }
+                
+                // Take first 5 items
+                const newsItems = data.items.slice(0, 5);
+                renderNews(newsItems);
+                
+            } catch (error) {
+                console.error('Error fetching news:', error);
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-600">
+                        <i class="fas fa-exclamation-circle text-4xl mb-3 text-red-400"></i>
+                        <p class="mb-4">新闻加载失败，请稍后重试</p>
+                        <button onclick="fetchNews()" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
+                            <i class="fas fa-redo mr-2"></i>重试
+                        </button>
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+            }
+        }
+
+        function renderNews(items) {
+            const container = document.getElementById('news-container');
+            container.innerHTML = '';
+            
+            items.forEach((item, index) => {
+                const newsEl = document.createElement('a');
+                newsEl.href = item.link;
+                newsEl.target = '_blank';
+                newsEl.rel = 'noopener noreferrer';
+                newsEl.className = 'block p-4 rounded-xl bg-white/50 hover:bg-white/80 border border-white/60 hover:shadow-md transition-all group animate-fade-in';
+                newsEl.style.animationDelay = `${index * 0.1}s`;
+                
+                // Format date
+                const pubDate = new Date(item.pubDate);
+                const dateStr = pubDate.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+                
+                newsEl.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <h3 class="font-semibold text-slate-800 text-sm leading-snug group-hover:text-blue-600 transition-colors line-clamp-2">
+                            ${escapeHtml(item.title)}
+                        </h3>
+                        <i class="fas fa-external-link-alt text-xs text-slate-400 mt-1 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    </div>
+                    <div class="mt-2 text-xs text-slate-500 flex items-center gap-2">
+                        <span class="bg-slate-200/50 px-2 py-0.5 rounded text-slate-600">${dateStr}</span>
+                        <span class="truncate">${escapeHtml(item.author || 'BBC News')}</span>
+                    </div>
+                `;
+                
+                container.appendChild(newsEl);
+            });
+        }
+
+        // Auto refresh news every 6 hours
+        function startNewsAutoRefresh() {
+            // Refresh every 6 hours (6 * 60 * 60 * 1000 = 21600000 ms)
+            const SIX_HOURS = 6 * 60 * 60 * 1000;
+            
+            setInterval(() => {
+                console.log('Auto refreshing news...');
+                fetchNews();
+                // Animate the refresh icon to indicate auto-refresh
+                const icon = document.getElementById('auto-refresh-icon');
+                if (icon) {
+                    icon.classList.add('fa-spin');
+                    setTimeout(() => icon.classList.remove('fa-spin'), 1000);
+                }
+            }, SIX_HOURS);
+        }
+
+        // ==================== Weather Section ====================
+        
+        // WMO Weather interpretation codes (WW)
+        function getWeatherInfo(code) {
+            const weatherMap = {
+                0: { text: '晴朗', icon: 'fa-sun', color: 'text-amber-500' },
+                1: { text: '主要晴朗', icon: 'fa-cloud-sun', color: 'text-amber-400' },
+                2: { text: '多云', icon: 'fa-cloud-sun', color: 'text-gray-400' },
+                3: { text: '阴天', icon: 'fa-cloud', color: 'text-gray-500' },
+                45: { text: '雾', icon: 'fa-smog', color: 'text-gray-400' },
+                48: { text: '雾凇', icon: 'fa-smog', color: 'text-gray-400' },
+                51: { text: '毛毛雨', icon: 'fa-cloud-rain', color: 'text-blue-300' },
+                53: { text: '中度毛毛雨', icon: 'fa-cloud-rain', color: 'text-blue-400' },
+                55: { text: '强毛毛雨', icon: 'fa-cloud-rain', color: 'text-blue-500' },
+                61: { text: '小雨', icon: 'fa-cloud-rain', color: 'text-blue-400' },
+                63: { text: '中雨', icon: 'fa-cloud-showers-heavy', color: 'text-blue-500' },
+                65: { text: '大雨', icon: 'fa-cloud-showers-heavy', color: 'text-blue-600' },
+                71: { text: '小雪', icon: 'fa-snowflake', color: 'text-blue-200' },
+                73: { text: '中雪', icon: 'fa-snowflake', color: 'text-blue-300' },
+                75: { text: '大雪', icon: 'fa-snowflake', color: 'text-blue-400' },
+                80: { text: '阵雨', icon: 'fa-cloud-rain', color: 'text-blue-400' },
+                81: { text: '强阵雨', icon: 'fa-cloud-showers-heavy', color: 'text-blue-500' },
+                82: { text: '暴雨', icon: 'fa-cloud-showers-heavy', color: 'text-blue-600' },
+                95: { text: '雷雨', icon: 'fa-bolt', color: 'text-purple-500' },
+                96: { text: '雷雨伴冰雹', icon: 'fa-bolt', color: 'text-purple-600' },
+                99: { text: '强雷雨伴冰雹', icon: 'fa-bolt', color: 'text-purple-700' }
+            };
+            return weatherMap[code] || { text: '未知', icon: 'fa-question', color: 'text-gray-400' };
+        }
+
+        function getAQIDescription(aqi) {
+            if (aqi <= 50) return { text: '优', color: 'text-emerald-500', bg: 'bg-emerald-100' };
+            if (aqi <= 100) return { text: '良', color: 'text-yellow-500', bg: 'bg-yellow-100' };
+            if (aqi <= 150) return { text: '轻度污染', color: 'text-orange-500', bg: 'bg-orange-100' };
+            if (aqi <= 200) return { text: '中度污染', color: 'text-red-500', bg: 'bg-red-100' };
+            if (aqi <= 300) return { text: '重度污染', color: 'text-purple-500', bg: 'bg-purple-100' };
+            return { text: '严重污染', color: 'text-red-700', bg: 'bg-red-200' };
+        }
+
+        // Try multiple IP services
+        async function getLocationFromIP() {
+            // Service 1: ipapi.co (original, may be blocked in some regions)
+            try {
+                const res = await fetch('https://ipapi.co/json/', { timeout: 5000 });
+                if (res.ok) return await res.json();
+            } catch (e) {
+                console.log('ipapi.co failed, trying backup...');
+            }
+
+            // Service 2: ip-api.com (usually works in China)
+            try {
+                const res = await fetch('http://ip-api.com/json/?lang=zh-CN', { timeout: 5000 });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        return {
+                            latitude: data.lat,
+                            longitude: data.lon,
+                            city: data.city,
+                            country_name: data.country
+                        };
+                    }
+                }
+            } catch (e) {
+                console.log('ip-api.com failed...');
+            }
+
+            // Service 3: ipinfo.io (rate limited but often works)
+            try {
+                const res = await fetch('https://ipinfo.io/json', { timeout: 5000 });
+                if (res.ok) {
+                    const data = await res.json();
+                    const [lat, lon] = data.loc.split(',');
+                    return {
+                        latitude: parseFloat(lat),
+                        longitude: parseFloat(lon),
+                        city: data.city,
+                        country_name: data.country
+                    };
+                }
+            } catch (e) {
+                console.log('ipinfo.io failed...');
+            }
+
+            throw new Error('All IP location services failed');
+        }
+
+        async function fetchWeather() {
+            const container = document.getElementById('weather-container');
+            const btn = document.getElementById('refresh-weather-btn');
+            const manualDiv = document.getElementById('manual-location');
+            
+            // Show loading state
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+            manualDiv.classList.add('hidden');
+            container.innerHTML = `
+                <div class="flex justify-center items-center py-8">
+                    <i class="fas fa-circle-notch fa-spin text-3xl text-blue-500"></i>
+                </div>
+            `;
+            
+            try {
+                // Get location from IP
+                const locationData = await getLocationFromIP();
+                const { latitude, longitude, city, country_name } = locationData;
+                
+                await loadWeatherData(latitude, longitude, city, country_name);
+                
+            } catch (error) {
+                console.error('IP location failed:', error);
+                
+                // Show error with option to use browser location or manual input
+                container.innerHTML = `
+                    <div class="text-center py-6 text-slate-600">
+                        <i class="fas fa-map-marker-alt text-3xl mb-3 text-gray-400"></i>
+                        <p class="text-sm mb-2">自动定位失败</p>
+                        <p class="text-xs text-slate-400 mb-4">可能是网络限制或广告拦截器阻止</p>
+                        <button onclick="useBrowserLocation()" class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors text-sm mb-2 w-full">
+                            <i class="fas fa-location-arrow mr-2"></i>使用浏览器定位
+                        </button>
+                        <button onclick="showManualInput()" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors text-sm w-full">
+                            <i class="fas fa-keyboard mr-2"></i>手动输入城市
+                        </button>
+                    </div>
+                `;
+                manualDiv.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+            }
+        }
+
+        async function loadWeatherData(lat, lon, city, country) {
+            const container = document.getElementById('weather-container');
+            
+            try {
+                // Get weather data from Open-Meteo
+                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=precipitation_probability,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto`;
+                
+                const weatherRes = await fetch(weatherUrl);
+                if (!weatherRes.ok) throw new Error('Weather API failed');
+                
+                const weatherData = await weatherRes.json();
+                
+                // Get Air Quality data
+                const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi&timezone=auto`;
+                
+                let aqiData = null;
+                try {
+                    const aqiRes = await fetch(aqiUrl);
+                    if (aqiRes.ok) aqiData = await aqiRes.json();
+                } catch (e) {
+                    console.log('AQI data not available');
+                }
+                
+                // Render weather
+                renderWeather(weatherData, aqiData, city, country);
+                
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        function useBrowserLocation() {
+            const container = document.getElementById('weather-container');
+            const btn = document.getElementById('locate-btn');
+            
+            if (!navigator.geolocation) {
+                alert('您的浏览器不支持地理定位');
+                return;
+            }
+            
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+            container.innerHTML = `
+                <div class="flex justify-center items-center py-8">
+                    <i class="fas fa-circle-notch fa-spin text-3xl text-blue-500"></i>
+                    <p class="ml-3 text-sm text-slate-600">获取位置中...</p>
+                </div>
+            `;
+            
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    
+                    // Reverse geocoding to get city name (using Open-Meteo or other service)
+                    // For now, just show coordinates or generic "当前位置"
+                    try {
+                        // Try to get city name from coordinates using reverse geocoding
+                        const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=zh`);
+                        const geoData = await geoRes.json();
+                        const cityName = geoData.city || geoData.locality || '当前位置';
+                        const countryName = geoData.countryName || '';
+                        
+                        await loadWeatherData(lat, lon, cityName, countryName);
+                    } catch (e) {
+                        // Fallback to coordinates if reverse geocoding fails
+                        await loadWeatherData(lat, lon, '当前位置', '');
+                    }
+                    btn.innerHTML = '<i class="fas fa-location-arrow"></i>';
+                },
+                (error) => {
+                    console.error('Geolocation error:', error);
+                    container.innerHTML = `
+                        <div class="text-center py-6 text-slate-600">
+                            <i class="fas fa-times-circle text-3xl mb-3 text-red-400"></i>
+                            <p class="text-sm">无法获取位置: ${error.message}</p>
+                            <button onclick="showManualInput()" class="mt-4 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors text-sm">
+                                手动输入城市
+                            </button>
+                        </div>
+                    `;
+                    btn.innerHTML = '<i class="fas fa-location-arrow"></i>';
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
+        function showManualInput() {
+            document.getElementById('manual-location').classList.remove('hidden');
+            document.getElementById('city-input').focus();
+        }
+
+        async function searchCityWeather() {
+            const input = document.getElementById('city-input');
+            const city = input.value.trim();
+            
+            if (!city) return;
+            
+            const container = document.getElementById('weather-container');
+            container.innerHTML = `
+                <div class="flex justify-center items-center py-8">
+                    <i class="fas fa-circle-notch fa-spin text-3xl text-blue-500"></i>
+                </div>
+            `;
+            
+            try {
+                // Use Open-Meteo Geocoding API to find coordinates
+                const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=zh&format=json`;
+                
+                const geoRes = await fetch(geoUrl);
+                const geoData = await geoRes.json();
+                
+                if (!geoData.results || geoData.results.length === 0) {
+                    throw new Error('City not found');
+                }
+                
+                const result = geoData.results[0];
+                await loadWeatherData(result.latitude, result.longitude, result.name, result.country || '');
+                
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="text-center py-6 text-slate-600">
+                        <i class="fas fa-search text-3xl mb-3 text-gray-400"></i>
+                        <p class="text-sm">未找到城市 "${city}"</p>
+                        <p class="text-xs text-slate-400 mt-2">请尝试输入拼音或英文名称</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderWeather(weatherData, aqiData, city, country) {
+            const container = document.getElementById('weather-container');
+            const current = weatherData.current_weather;
+            const weatherInfo = getWeatherInfo(current.weathercode);
+            
+            // Get precipitation probability for next hour
+            const hourly = weatherData.hourly;
+            const currentHourIndex = new Date().getHours();
+            const precipProbability = hourly?.precipitation_probability?.[currentHourIndex] || 0;
+            
+            // Get AQI
+            let aqiHtml = '';
+            if (aqiData && aqiData.current && aqiData.current.us_aqi !== undefined) {
+                const aqi = aqiData.current.us_aqi;
+                const aqiInfo = getAQIDescription(aqi);
+                aqiHtml = `
+                    <div class="flex items-center justify-between p-3 bg-white/40 rounded-lg">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-wind text-slate-500"></i>
+                            <span class="text-sm text-slate-600">空气质量</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg font-bold ${aqiInfo.color}">${aqi}</span>
+                            <span class="text-xs px-2 py-1 rounded-full ${aqiInfo.bg} ${aqiInfo.color}">${aqiInfo.text}</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                aqiHtml = `
+                    <div class="flex items-center justify-between p-3 bg-white/40 rounded-lg">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-wind text-slate-500"></i>
+                            <span class="text-sm text-slate-600">空气质量</span>
+                        </div>
+                        <span class="text-xs text-slate-400">暂无数据</span>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = `
+                <div class="animate-fade-in">
+                    <!-- Location -->
+                    <div class="text-center mb-4">
+                        <h3 class="text-lg font-semibold text-slate-800">${city}</h3>
+                        <p class="text-xs text-slate-500">${country}</p>
+                    </div>
+                    
+                    <!-- Main Weather -->
+                    <div class="flex items-center justify-center gap-4 mb-6">
+                        <i class="fas ${weatherInfo.icon} text-5xl ${weatherInfo.color} weather-icon-animated"></i>
+                        <div>
+                            <div class="text-4xl font-bold text-slate-800">${Math.round(current.temperature)}°C</div>
+                            <div class="text-sm text-slate-600">${weatherInfo.text}</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Details Grid -->
+                    <div class="space-y-2">
+                        <!-- Precipitation Probability -->
+                        <div class="flex items-center justify-between p-3 bg-white/40 rounded-lg">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-umbrella text-blue-400"></i>
+                                <span class="text-sm text-slate-600">降水概率</span>
+                            </div>
+                            <span class="text-sm font-semibold text-slate-800">${precipProbability}%</span>
+                        </div>
+                        
+                        <!-- Wind -->
+                        <div class="flex items-center justify-between p-3 bg-white/40 rounded-lg">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-wind text-slate-400"></i>
+                                <span class="text-sm text-slate-600">风速</span>
+                            </div>
+                            <span class="text-sm font-semibold text-slate-800">${current.windspeed} km/h</span>
+                        </div>
+                        
+                        ${aqiHtml}
+                    </div>
+                    
+                    <!-- Last Updated -->
+                    <div class="mt-4 text-center text-xs text-slate-400">
+                        更新时间: ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                </div>
+            `;
+            
+            // Hide manual input on success
+            document.getElementById('manual-location').classList.add('hidden');
+        }
+
+        // ==================== Initialization ====================
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            initQuotes();
+            initPlanner();
+            fetchNews();
+            fetchWeather();
+            
+            // Start auto-refresh for news (every 6 hours)
+            startNewsAutoRefresh();
+        });
+    </script>
+</body>
+</html>
